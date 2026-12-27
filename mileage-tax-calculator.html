@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2026 Split-Rate IRS Mileage & Quarterly Tax Set-Aside Calculator</title>
+<style>
+  :root {
+    --bg: #0b0f19; --surface: #111827; --surface-2: #1a2335; --border: #24324a;
+    --text: #f8fafc; --muted: #94a3b8; --emerald: #10b981; --cyan: #22d3ee; --amber: #f59e0b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 28px 20px 60px; }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; border-bottom: 1px solid var(--border); padding-bottom: 18px; margin-bottom: 20px; }
+  h1 { font-size: 22px; font-weight: 800; }
+  h1 span { color: var(--cyan); }
+  .sub { font-size: 13px; color: var(--muted); }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .kpi .lbl { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 700; }
+  .kpi .val { font-size: 24px; font-weight: 800; margin-top: 4px; color: #34d399; }
+  .kpi.cyan .val { color: var(--cyan); }
+  .kpi.amber .val { color: #fbbf24; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 18px; }
+  .card h2 { font-size: 15px; margin-bottom: 12px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; align-items: end; margin-bottom: 14px; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+  input { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 7px; padding: 8px 10px; font-size: 13px; }
+  button { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); padding: 8px 13px; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer; }
+  button.primary { background: var(--emerald); color: #03130d; border-color: var(--emerald); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; padding: 8px 10px; font-size: 11px; text-transform: uppercase; color: var(--muted); background: var(--surface-2); border-bottom: 1px solid var(--border); }
+  td { padding: 8px 10px; border-bottom: 1px solid rgba(36,50,74,0.55); }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .upgrade {
+    background: linear-gradient(135deg, rgba(16,185,129,0.12), rgba(34,211,238,0.12));
+    border: 1px solid rgba(16,185,129,0.4); border-radius: 12px; padding: 18px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+  }
+  .upgrade a { background: var(--emerald); color: #03130d; text-decoration: none; padding: 10px 16px; border-radius: 8px; font-weight: 800; font-size: 13px; }
+  .note { font-size: 12px; color: var(--muted); margin-top: 14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>2026 Split-Rate IRS Mileage &amp; <span>Tax Set-Aside</span> Calculator</h1>
+      <p class="sub">100% offline · Auto-applies <strong>72.5¢/mi</strong> (Jan–Jun 2026) and <strong>76.0¢/mi</strong> (Jul–Dec 2026)</p>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button id="btn-sample">Load Sample</button>
+      <button id="btn-export">Export CSV</button>
+      <button id="btn-clear">Clear</button>
+    </div>
+  </header>
+
+  <div class="kpis">
+    <div class="kpi cyan"><div class="lbl">H1 Mileage (Jan–Jun @ 72.5¢)</div><div class="val" id="k-h1">$0.00</div><div class="sub" id="k-h1-mi">0.0 mi</div></div>
+    <div class="kpi cyan"><div class="lbl">H2 Mileage (Jul–Dec @ 76.0¢)</div><div class="val" id="k-h2">$0.00</div><div class="sub" id="k-h2-mi">0.0 mi</div></div>
+    <div class="kpi"><div class="lbl">Total 2026 Mileage Deduction</div><div class="val" id="k-total">$0.00</div><div class="sub" id="k-total-mi">0.0 mi</div></div>
+    <div class="kpi amber"><div class="lbl">Est. Q4 / Annual Tax Set-Aside</div><div class="val" id="k-tax">$0.00</div><div class="sub" id="k-tax-sub">@ 28% of Net Profit</div></div>
+  </div>
+
+  <div class="card">
+    <h2>1. Log 2026 Business Mileage Trips</h2>
+    <form id="form-trip" class="grid">
+      <div class="field"><label>Date</label><input type="date" id="t-date" value="2026-10-12" required></div>
+      <div class="field" style="grid-column:span 2;"><label>Start / End &amp; Business Purpose</label><input type="text" id="t-purpose" placeholder="Home Office -> Client Meeting" required></div>
+      <div class="field"><label>Miles</label><input type="number" id="t-miles" step="0.1" min="0.1" placeholder="40.0" required></div>
+      <button type="submit" class="primary">+ Add Trip</button>
+    </form>
+    <table>
+      <thead><tr><th>Date</th><th>Purpose</th><th>Period</th><th class="num">Miles</th><th class="num">Rate</th><th class="num">Deduction</th><th></th></tr></thead>
+      <tbody id="tb-trips"></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>2. Quick 2026 Tax Set-Aside Estimator (Before Jan 15, 2027 Q4 Deadline)</h2>
+    <div class="grid">
+      <div class="field"><label>2026 Gross Income ($)</label><input type="number" id="q-income" value="55000" step="100"></div>
+      <div class="field"><label>Other Business Expenses ($)</label><input type="number" id="q-expenses" value="6500" step="100"></div>
+      <div class="field"><label>Tax Set-Aside %</label><input type="number" id="q-pct" value="28" step="0.5" min="0" max="60"></div>
+      <div class="field"><label>Est. Net Profit ($)</label><input type="text" id="q-net" readonly></div>
+    </div>
+  </div>
+
+  <div class="upgrade">
+    <div>
+      <strong style="font-size:15px;">Need full year-end books for $24 one-time (zero subscriptions)?</strong>
+      <p class="sub">SoloBooks Local includes Income &amp; Schedule C Expense ledgers, Overdue Invoice alerts, Executive P&amp;L Dashboard with charts, and a 1-page CPA Year-End Summary for Excel, Google Sheets &amp; Offline HTML.</p>
+    </div>
+    <a href="https://jacksonomari.gumroad.com/l/solobooks-local" target="_blank" rel="noopener">Get SoloBooks Local ($24) →</a>
+  </div>
+  <p class="note">Record-keeping &amp; planning tool only — not tax, legal, or accounting advice. Verify final figures with a licensed CPA.</p>
+</div>
+
+<script>
+const KEY = "solobooks_lead_mileage_2026_v1";
+const SAMPLE = [
+  { id: 1, date: "2026-02-18", purpose: "Home Office -> Client Kickoff (H1)", miles: 48.0 },
+  { id: 2, date: "2026-05-12", purpose: "Home Office -> Airport Round Trip (H1)", miles: 62.0 },
+  { id: 3, date: "2026-08-14", purpose: "Home Office -> Onsite Workshop (H2)", miles: 55.0 },
+  { id: 4, date: "2026-11-20", purpose: "Home Office -> Year-End Client Review (H2)", miles: 70.0 }
+];
+let trips = [];
+try { trips = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch(e) { trips = []; }
+if (!trips.length) trips = JSON.parse(JSON.stringify(SAMPLE));
+
+const fmt = n => "$" + (Number(n) || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const isH1 = d => (d || "") <= "2026-06-30";
+const rate = d => isH1(d) ? 0.725 : 0.760;
+const ded = t => Math.round(Number(t.miles || 0) * rate(t.date) * 100) / 100;
+
+function save() { localStorage.setItem(KEY, JSON.stringify(trips)); }
+
+function render() {
+  let h1m = 0, h1d = 0, h2m = 0, h2d = 0;
+  trips.forEach(t => {
+    const d = ded(t);
+    if (isH1(t.date)) { h1m += Number(t.miles); h1d += d; }
+    else { h2m += Number(t.miles); h2d += d; }
+  });
+  const totD = Math.round((h1d + h2d) * 100) / 100;
+  document.getElementById("k-h1").textContent = fmt(h1d);
+  document.getElementById("k-h1-mi").textContent = h1m.toFixed(1) + " mi";
+  document.getElementById("k-h2").textContent = fmt(h2d);
+  document.getElementById("k-h2-mi").textContent = h2m.toFixed(1) + " mi";
+  document.getElementById("k-total").textContent = fmt(totD);
+  document.getElementById("k-total-mi").textContent = (h1m + h2m).toFixed(1) + " mi total";
+
+  const inc = parseFloat(document.getElementById("q-income").value) || 0;
+  const exp = parseFloat(document.getElementById("q-expenses").value) || 0;
+  const pct = parseFloat(document.getElementById("q-pct").value) || 0;
+  const net = Math.max(0, Math.round((inc - exp - totD) * 100) / 100);
+  const tax = Math.round(net * (pct / 100) * 100) / 100;
+  document.getElementById("q-net").value = fmt(net);
+  document.getElementById("k-tax").textContent = fmt(tax);
+  document.getElementById("k-tax-sub").textContent = "@ " + pct.toFixed(1) + "% of " + fmt(net);
+
+  document.getElementById("tb-trips").innerHTML = trips.length
+    ? trips.map(t => `<tr><td>${t.date}</td><td>${t.purpose.replace(/</g,"&lt;")}</td><td>${isH1(t.date) ? "H1 (Jan–Jun)" : "H2 (Jul–Dec)"}</td><td class="num">${Number(t.miles).toFixed(1)}</td><td class="num">$${rate(t.date).toFixed(3)}</td><td class="num"><strong>${fmt(ded(t))}</strong></td><td><button onclick="delTrip(${t.id})">×</button></td></tr>`).join("")
+    : '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:16px;">No trips logged.</td></tr>';
+}
+
+window.delTrip = id => { trips = trips.filter(t => t.id !== id); save(); render(); };
+
+document.getElementById("form-trip").addEventListener("submit", e => {
+  e.preventDefault();
+  trips.push({
+    id: Date.now(),
+    date: document.getElementById("t-date").value,
+    purpose: document.getElementById("t-purpose").value.trim(),
+    miles: parseFloat(document.getElementById("t-miles").value) || 0
+  });
+  save(); render(); e.target.reset(); document.getElementById("t-date").value = "2026-10-12";
+});
+["q-income", "q-expenses", "q-pct"].forEach(id => document.getElementById(id).addEventListener("input", render));
+document.getElementById("btn-sample").addEventListener("click", () => { trips = JSON.parse(JSON.stringify(SAMPLE)); save(); render(); });
+document.getElementById("btn-clear").addEventListener("click", () => { trips = []; save(); render(); });
+document.getElementById("btn-export").addEventListener("click", () => {
+  const rows = [["Date","Purpose","Period","Miles","IRS Rate","Deduction"], ...trips.map(t => [t.date, t.purpose, isH1(t.date)?"H1":"H2", t.miles, rate(t.date), ded(t)])];
+  const csv = rows.map(r => r.map(v => '"' + String(v).replace(/"/g,'""') + '"').join(",")).join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+  a.download = "2026-split-rate-mileage.csv";
+  a.click();
+});
+render();
+</script>
+</body>
+</html>
